@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>relay.descent.builder</id>
+  <name>Descent Relay Builder</name>
+  <version>1.0</version>
+  <vendor>Descent Relay</vendor>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.xml</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="descentBuild" implementation="relay.Build"/>
+  </extensions>
+</idea-plugin>
