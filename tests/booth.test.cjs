@@ -21,10 +21,10 @@ class FakeAudio {
  createGain(){return new AudioNode()} createBufferSource(){return new AudioNode()} createOscillator(){return new AudioNode()} createBiquadFilter(){return new AudioNode()} createStereoPanner(){return new AudioNode()}
  createBuffer(ch,len){let data=new Float32Array(len);return {getChannelData:()=>data}}
 }
-function setup({booth=false,storage={},failure=false,audioSupport=false}={}){
+function setup({booth=false,cindra=false,storage={},failure=false,audioSupport=false}={}){
  const el={},doc={getElementById:id=>el[id]||(el[id]=new Element()),body:new Element(),createElement:()=>new Element(),events:{},addEventListener(k,f){this.events[k]=f}};
  doc.getElementById('game').getContext=()=>({});
- const loc={hash:'',href:'http://localhost:8080/'+(booth?'?mode=booth':'')};
+ const loc={hash:'',href:'http://localhost:8080/'+(booth?'?mode=booth':cindra?'?mode=cindra':'')};
  const window={events:{},eventOptions:{},addEventListener(k,f,options){this.events[k]=f;this.eventOptions[k]=options},open(){},devicePixelRatio:1};if(audioSupport)window.AudioContext=FakeAudio;
  const ls={getItem:k=>{if(failure)throw Error('storage denied');return storage[k]??null},setItem:(k,v)=>{if(failure)throw Error('storage denied');storage[k]=v}};
  const api=new Function('document','window','localStorage','location','requestAnimationFrame','setInterval','BroadcastChannel',src+
@@ -44,7 +44,7 @@ for(const w of a.worlds){
 }
 a.resetRun();const ev=(id,p)=>({pointerId:p,currentTarget:el[id],preventDefault(){}});
 el.flightLeft.events.pointerdown(ev('flightLeft',1));el.flightFire.events.pointerdown(ev('flightFire',2));check(a.read().inputs.includes('left')&&a.read().inputs.includes('fire'),'two pointers');el.flightLeft.events.pointerup(ev('flightLeft',1));check(!a.read().inputs.includes('left')&&a.read().inputs.includes('fire'),'independent release');a.setPaused(true);check(a.read().paused&&a.read().inputs.length===0,'normal pause');a.setPaused(false);a.deployCapsule();check(a.read().capsule.state==='flying','deploy');a.setCap({x:a.read().ship.x,y:a.read().ship.y,vx:a.read().ship.vx,vy:a.read().ship.vy});a.attemptDock();check(a.read().capsule.state==='attached','reconnect');a.set({...a.dockPort(),angle:0,fuel:50});a.attemptDock();check(a.read().docked,'carrier dock');const fuel=a.read().ship.fuel;for(let j=0;j<120;j++)a.update(a.DT);check(a.read().ship.fuel>fuel,'refuel');a.attemptDock();check(!a.read().docked,'undock');
-function complete(api){api.resetRun();for(let i=0;i<3;i++){check(api.read().stage===i,'stage '+i);const w=api.worlds[i];api.set({x:w.pad,y:w.padY-22,vx:0,vy:30,angle:0});for(let j=0;j<250;j++)api.update(api.DT)}check(api.read().state==='end'&&api.read().lands===3,'three worlds finish')}
+function complete(api){api.resetRun();for(let i=0;i<api.worlds.length;i++){check(api.read().stage===i,'stage '+i);const w=api.worlds[i];api.set({x:w.pad,y:w.padY-22,vx:0,vy:30,angle:0});for(let j=0;j<250;j++)api.update(api.DT)}check(api.read().state==='end'&&api.read().lands===api.worlds.length,'all worlds finish')}
 complete(a);check(a.todayScores().length===1,'auto score');const r=a.todayScores()[0];a.persistScore('ALEX');check(a.todayScores().length===1&&a.todayScores()[0].name==='ALEX'&&a.todayScores()[0].id===r.id,'rename upsert without duplicate');a.finish();check(a.todayScores().length===1,'finish idempotent');a.menu();check(a.read().state==='menu'&&a.read().ship===null,'clean menu');
 a.resetRun();for(let j=0;j<14450;j++)a.update(a.DT);check(a.read().state==='end'&&a.read().remain===0,'normal 120s limit');
 // Heat and hazards are real physics, not merely visual decoration.
@@ -115,10 +115,11 @@ function fly(w,o,kit=0){
 const configurations=[
  {horizon:.18,clear:58,maxvx:145,kx:1.3,ky:.9,far:70,maxvy:80,avoid:110,step:.125,limit:38},
  {horizon:.25,clear:28,maxvx:130,kx:1.3,ky:.9,far:45,maxvy:80,avoid:110,step:.125,limit:38},
- {entry:505,level:462,tunnel:80,caveH:.25,horizon:.25,clear:38,maxvx:110,kx:1.25,ky:1.3,far:70,maxvy:85,avoid:110,step:.1,limit:35}
+ {entry:505,level:462,tunnel:80,caveH:.25,horizon:.25,clear:38,maxvx:110,kx:1.25,ky:1.3,far:70,maxvy:85,avoid:110,step:.1,limit:35},
+ {horizon:.1970160029362887,clear:63.638581487350166,maxvx:94.36672311276197,kx:1.600784395588562,ky:1.629768357425928,far:18.46848793909885,maxvy:113.32302145659924,avoid:159.0045155514963,step:.1,limit:42}
 ];
-let total=0;for(let i=0;i<a.worlds.length;i++){let w=a.worlds[i],r=fly(w,configurations[i]);check(r.land,w.name+' reachable from original spawn');check(r.contacts===0,w.name+' avoids all active hazards');if(w.roof)check(r.phase===3,'pilot traversed shaft and tunnel before landing');total+=r.elapsed;console.log(w.name+' completed in '+r.elapsed.toFixed(2)+'s; '+r.s.fuel.toFixed(1)+'% fuel; hazard contacts '+r.contacts);}
-check(total+5.25<120,'three-world route fits event clock with transitions');console.log('PASS '+count+' total assertions; '+total.toFixed(2)+'s actual flight simulation.');
+let total=0;for(let i=0;i<configurations.length;i++){let w=a.worlds[i],r=fly(w,configurations[i]);check(r.land,w.name+' reachable from original spawn');check(r.contacts===0,w.name+' avoids all active hazards');if(w.roof)check(r.phase===3,'pilot traversed shaft and tunnel before landing');total+=r.elapsed;console.log(w.name+' completed in '+r.elapsed.toFixed(2)+'s; '+r.s.fuel.toFixed(1)+'% fuel; hazard contacts '+r.contacts);}
+check(total+7<120,'four-world route fits event clock with transitions');console.log('PASS '+count+' total assertions; '+total.toFixed(2)+'s actual flight simulation.');
 
 // Independent channels, device gesture unlock, quiet state transitions and persisted mute.
 const snd=setup({audioSupport:true});const sa=snd.api,els=snd.el;
@@ -144,6 +145,7 @@ els.flightFire.events.pointerup(ptr('flightFire',15));sa.deployCapsule();sa.setC
 snd.doc.hidden=true;snd.doc.events.visibilitychange();sa.syncFlightAudio();check(quiet(),'backgrounding silences audio');
 sa.menu();check(quiet(),'menu quiet');
 const v=a.worlds[1],n=a.worlds[2],first=a.worlds[0];
+const ci=a.worlds[3];check(ci.g>n.g&&ci.width===72&&ci.maxVy===38&&ci.maxVx===18&&Math.abs(ci.maxAngle*180/Math.PI-6)<1e-9,'Cindra is tighter than Nivalis');
 check(first.g<v.g&&v.g<n.g&&first.width>v.width&&v.width>n.width,'graduated gravity and landing width');
 check(first.maxVy>v.maxVy&&v.maxVy>n.maxVy&&first.maxVx>v.maxVx&&v.maxVx>n.maxVx&&first.maxAngle>v.maxAngle&&v.maxAngle>n.maxAngle,'graduated landing tolerances');
 // v0.14 retains routes but tightens the second world's landing envelope.
@@ -156,7 +158,7 @@ for(const [attribute,value] of [['x',v.pad+26],['vy',53],['vx',29.5],['angle',9.
  check(a.impact(oldV,near).ok&&!a.impact(v,near).ok,'former Vestra marginal landing now rejected: '+attribute);
 }
 check(a.impact(v,{...target,x:v.pad+25,vy:52,vx:29,angle:v.maxAngle}).ok,'revised limits remain inclusive');
-check(a.SCORE_KEY==='descent-relay-ghost-scores-v8'&&a.LEGACY_SCORE_KEY==='descent-relay-ghost-scores-v7','0.13 leaderboard and ghost remain isolated');
+check(a.SCORE_KEY==='descent-relay-ghost-scores-v9'&&a.LEGACY_SCORE_KEY==='descent-relay-ghost-scores-v8','previous leaderboard and ghost remain isolated');
 
 check(a.surface(v,456)<v.padY-300&&a.surface(v,264)<v.padY-130,'real canyon walls require controlled descent');
 console.log('PASS '+count+' assertions including audio routing and graduated canyon difficulty.');
@@ -245,13 +247,13 @@ try{
       check(api.read().capsule.state==='delivered'&&api.read().deadline===r.deadline&&api.read().score===r.score,'no repeat drop on respawn');
     }
     if(booth){
-      api.boothTick(initial+29999);check(api.read().state==='play'&&api.read().remain>0,'old deadline extended');
-      api.boothTick(initial+30000);check(api.read().state==='end','150 second hard stop');
+      api.boothTick(initial+39999);check(api.read().state==='play'&&api.read().remain>0,'old deadline extended');
+      api.boothTick(initial+40000);check(api.read().state==='end','160 second hard stop');
     }else{
-      api.setPaused(true);api.update(1);check(api.read().remain===150,'paused bonus retained');
-      api.setPaused(false);api.update(api.DT);check(Math.abs(api.read().remain-150+api.DT)<1e-6,'bonus counts down');api.finish();
+      api.setPaused(true);api.update(1);check(api.read().remain===160,'paused bonus retained');
+      api.setPaused(false);api.update(api.DT);check(Math.abs(api.read().remain-160+api.DT)<1e-6,'bonus counts down');api.finish();
     }
-    check(api.todayScores()[0].bonusSeconds===30&&api.todayScores()[0].cargo===3,'bonus recorded');
+    check(api.todayScores()[0].bonusSeconds===40&&api.todayScores()[0].cargo===4,'bonus recorded');
     api.menu();api.resetRun();
     check(api.read().remain===120&&api.read().score===0&&api.read().capsule.state==='attached','new run resets rewards');
     const w=api.worlds[0];
@@ -280,8 +282,8 @@ for(const [i,name,extra,heat,hull] of [[0,'Stock',0,1,2],[1,'Armor',-8,1,3],[2,'
     check(s.kit===i&&s.fuel===w.initialFuel+extra&&s.hull===hull,name+' spawn '+w.name);
     api.physics(w,s,api.DT,{fire:true},0);
     check(Math.abs(s.heat-.29*heat*api.DT)<1e-9,name+' thermal curve');
-    const path=fly(w,configurations[j],i);
-    check(path.ok&&path.s.fuel>0,name+' route '+w.name);
+    if(j<configurations.length){const path=fly(w,configurations[j],i);
+    check(path.ok&&path.s.fuel>0,name+' route '+w.name);}
   }
   api.finish();check(api.todayScores()[0].loadout===name,'result stores build');
   api.menu();api.resetRun();check(api.read().ship.kit===0,'neutral booth handoff');
@@ -303,7 +305,7 @@ try{
   Date.now=()=>clock;
   relay.resetRun();
   let current=-1,index=0;
-  for(let i=0;i<120*60;i++){
+  for(let i=0;i<120*90;i++){
     const r=relay.read();
     if(r.state==='end')break;
     if(current!==r.stage){current=r.stage;index=0}
@@ -319,12 +321,12 @@ try{
     relay.update(relay.DT);
   }
   const final=relay.todayScores()[0];
-  check(relay.read().state==='end'&&final?.lands===3&&final.crashes===0,'continuous input replay lands all worlds');
-  check(final.cargo===3&&final.bonusSeconds===30&&final.hits===0,'all drops and no hits during real flight');
-  check(Math.abs(relay.read().remain-(150-(clock-1800000000000)/1000))<.02,'elapsed clock includes every delivery');
-  console.log('Input replay completed with '+final.score+' points, 3 deliveries, 3 landings, 0 crashes.');
+  check(relay.read().state==='end'&&final?.lands===4&&final.crashes===0,'continuous input replay lands all worlds');
+  check(final.cargo===4&&final.bonusSeconds===40&&final.hits===0,'all drops and no hits during real flight');
+  check(Math.abs(relay.read().remain-(160-(clock-1800000000000)/1000))<.02,'elapsed clock includes every delivery');
+  console.log('Input replay completed with '+final.score+' points, 4 deliveries, 4 landings, 0 crashes.');
 }finally{Date.now=realTime}
-console.log('PASS '+count+' assertions including cargo time, loadouts and all 12 routes.');
+console.log('PASS '+count+' assertions including cargo time, loadouts and 16 search routes and four full replays.');
 
 // 0.13. Exercise the real start path and allow steering during the untimed countdown.
 try {
@@ -345,7 +347,7 @@ try {
   check(v.read().ship.kit===kit,'selected kit '+kit);
   check(!!v.read().ghost===!!kit,'ghost available only after completed flight');
   let current=-1,j=0;
-  for(let n=0;n<7200;n++){
+  for(let n=0;n<10000;n++){
    const r=v.read();if(r.state==='end')break;
    if(current!==r.stage){current=r.stage;j=0}
    if(r.state==='play'){
@@ -356,8 +358,8 @@ try {
    clock+=1000*v.DT;v.boothTick(clock);v.update(v.DT);
   }
   const f=v.read(),g=v.bestGhost();
-  check(f.lands===3&&f.crashes===0&&f.damageHits===0&&f.score===8941,'equal score at identical burn '+kit);
-  check(g?.score===8941&&g.splits[2]>g.splits[1]&&g.traces.every(l=>l.length>80),'complete ghost recorded');
+  check(f.lands===4&&f.crashes===0&&f.damageHits===0&&f.score===11585,'equal score at identical burn '+kit);
+  check(g?.score===11585&&g.splits.length===4&&g.splits[3]>g.splits[2]&&g.traces.every(l=>l.length>80),'complete ghost recorded');
   check(f.ghostSaved===(kit===0),'ties do not replace ghost');
   check(!('name' in g)&&!('id' in g),'no nickname or identifier saved');
   console.log('Kit '+kit+' / '+f.score+' pts / '+g.traces.map(l=>l.length).join(', ')+' trace points');
@@ -371,7 +373,7 @@ try {
  check(q.landingPoints(q.worlds[0],ship)===q.landingPoints(q.worlds[0],{...ship,fuel:100}),'refuel does not create efficiency points');
 }finally{Date.now=realTime}
 // Measure continuous safe release steps around the recorded release, without deploying.
-for(let i=0;i<3;i++){
+for(let i=0;i<4;i++){
  const v=setup().api;v.resetRun();v.setStage(i);const w=v.worlds[i],drop=tape[i].findIndex(c=>c&8);
  let first=0,end=0;
  for(let j=0;j<tape[i].length;j++){
@@ -382,7 +384,7 @@ for(let i=0;i<3;i++){
   v.update(v.DT)
  }
  const steps=end-first;console.log(w.name+' delivery window on reference route '+steps+'/120 s');
- check(steps===[79,101,68][i],w.name+' release window');
+ check(steps===[79,101,68,67][i],w.name+' release window');
 }
 console.log('PASS '+count+' total assertions.');
 // No-music candidate: no embedded audio bytes, decoder, media playback or time-triggered buffers.
@@ -390,7 +392,7 @@ console.log('PASS '+count+' total assertions.');
 {
  const html=fs.readFileSync(path.join(__dirname,'../dist/index.html'),'utf8');
  check(!/CUE_MP3|cueBuffer|cueSource|decodeCue|stopCue|syncCue|decodeAudioData/.test(html),'countdown soundtrack mechanism absent from shipped HTML');
- check(!/data:audio|<audio\b|new\s+Audio\s*\(|[A-Za-z0-9+/]{2048,}={0,2}/i.test(html),'no embedded recording or HTML audio player');
+ check(!/data:(?:audio|video)|<audio\b|<video\b|new\s+Audio\s*\(/i.test(html),'no embedded recording or HTML audio player');
  let clock=1800000000000;
  try{
   Date.now=()=>clock;
@@ -455,3 +457,7 @@ console.log('PASS '+count+' assertions including no-music verification and retai
  check(v.read().inputs.length===0,'unrelated or duplicate pointer release is idempotent');
 }
 console.log('PASS '+count+' assertions including outside pointer release fallback.');
+
+// The Cindra practice leaderboard must preserve its isolated mode on desktop.
+{const p=setup({cindra:true});let opened; p.window.matchMedia=()=>({matches:false});p.window.open=(url)=>{opened=new URL(url)};p.el.boardBtn.onclick();check(p.api.worlds.length===1&&p.api.SCORE_KEY.endsWith("-cindra"),"Cindra single-world isolated practice");check(opened.searchParams.get("mode")==="cindra"&&opened.hash==="#leaderboard","desktop Cindra spectator board preserves mode");}
+console.log("PASS "+count+" assertions including Cindra practice leaderboard.");

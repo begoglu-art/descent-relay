@@ -1,20 +1,22 @@
-PASS 680 assertions, 100 successive booth handoffs.
+PASS 793 assertions, 100 successive booth handoffs.
 SELENE completed in 11.62s; 66.3% fuel; hazard contacts 0
 VESTRA completed in 11.30s; 38.4% fuel; hazard contacts 0
 NIVALIS completed in 12.33s; 35.6% fuel; hazard contacts 0
-PASS 695 total assertions; 35.25s actual flight simulation.
-PASS 724 assertions including audio routing and graduated canyon difficulty.
-Input replay completed with 8941 points, 3 deliveries, 3 landings, 0 crashes.
-PASS 946 assertions including cargo time, loadouts and all 12 routes.
-Kit 0 / 8941 pts / 234, 223, 291 trace points
-Kit 1 / 8941 pts / 234, 223, 291 trace points
-Kit 2 / 8941 pts / 234, 223, 291 trace points
-Kit 3 / 8941 pts / 234, 223, 291 trace points
+CINDRA completed in 17.27s; 14.5% fuel; hazard contacts 0
+PASS 810 total assertions; 52.52s actual flight simulation.
+PASS 840 assertions including audio routing and graduated canyon difficulty.
+Input replay completed with 11585 points, 4 deliveries, 4 landings, 0 crashes.
+PASS 1118 assertions including cargo time, loadouts and 16 search routes and four full replays.
+Kit 0 / 11585 pts / 234, 223, 291, 347 trace points
+Kit 1 / 11585 pts / 234, 223, 291, 347 trace points
+Kit 2 / 11585 pts / 234, 223, 291, 347 trace points
+Kit 3 / 11585 pts / 234, 223, 291, 347 trace points
 SELENE delivery window on reference route 79/120 s
 VESTRA delivery window on reference route 101/120 s
 NIVALIS delivery window on reference route 68/120 s
-PASS 983 total assertions.
-PASS 994 assertions including no-music verification and retained flight effects.
-PASS 1003 assertions including outside pointer release fallback.
-
-NM2 focused regression was first run against the unchanged NM HTML: it failed at “outside release stops only released engine despite capture failure,” after all 994 prior assertions passed. The identical test passes with NM2. 994 unchanged assertions + 9 focused assertions. Current suite was repeated against the actual IntelliJ IDEA headless build artifact (IC-223.8836.41); output equals local linker byte for byte. Source changes limited to global pointer release fallback and NM2 display label relative to NM. Test harnesses use DOM/Web Audio doubles, not physical iOS or audible speaker acceptance. No manual GUI editing/IDE JavaScript inspection claimed.
+CINDRA delivery window on reference route 67/120 s
+PASS 1156 total assertions.
+PASS 1167 assertions including no-music verification and retained flight effects.
+PASS 1176 assertions including outside pointer release fallback.
+PASS 1178 assertions including Cindra practice leaderboard.
+PASS 14 visual state/caching assertions; Canvas call recording, no physical device.

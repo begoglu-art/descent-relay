@@ -1,6 +1,6 @@
 Descent Relay | IntelliJ IDEA IC-223.8836.41 | descentBuild IDE command
-HTML lexer checks passed: 139 tags, 51 unique static IDs, flight canvas, buttons, HUD and offline script slot.
+HTML lexer checks passed: 142 tags, 54 unique static IDs, flight canvas, buttons, HUD and offline script slot.
 SHA-256
-290f4f482cee899a43ff9847713695d5ef7790881e19d25798edd4d9d6da5a74  src/index.html
+f4d4d1cffe4afe3b6a065b70daed72509075069c72dc62928f5a7b7919807e33  src/index.html
 0d948f2c52767c0a0eea4ce32eb716effb6eee46e9598cb3c13d60e714f04477  src/approach.js
-f774ff291210dcb3d30ba022763f313e21ea743077677477d3a7d1587bc88840  dist/index.html
+7c2dab61cf29d034e9fcbbdf0b8fd7e0bcd6fc839db22ca57151253411ddd94b  dist/index.html
